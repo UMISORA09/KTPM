@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - PM System</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/layout.css">
+    
+    <style>
+        body { background-color: #f8f9fa; font-family: 'Inter', sans-serif; color: #333; }
+        .card { border: 1px solid #edf2f9; box-shadow: 0 2px 6px rgba(0,0,0,0.02) !important; border-radius: 12px; background: #fff; transition: box-shadow 0.2s ease, transform 0.2s ease; }
+        .card-hover-effect:hover { box-shadow: 0 8px 24px rgba(149, 157, 165, 0.1) !important; transform: translateY(-2px); }
+        .btn { box-shadow: none !important; border-radius: 6px; font-weight: 500; }
+        
+        /* KANBAN */
+        .kanban-board { display: flex; gap: 15px; overflow-x: auto; padding-bottom: 10px; }
+        .kanban-col { background-color: #f1f2f4; border-radius: 10px; border: none; min-width: 220px; flex: 1; }
+        .kanban-task { background: #fff; border: 1px solid #e0e0e0; box-shadow: 0 1px 2px rgba(0,0,0,0.05) !important; border-radius: 8px; transition: border-color 0.2s; padding: 12px; margin-bottom: 10px; }
+        .kanban-task:hover { border-color: #0d6efd; }
+        .kanban-task.dragging { opacity: 0.5; border: 2px dashed #0d6efd; }
+        
+        /* CHAT */
+        .chat-area { scroll-behavior: smooth; }
+        .chat-bubble { display: flex; gap: 10px; margin-bottom: 15px; }
+        .chat-bubble.right { flex-direction: row-reverse; text-align: right; }
+        .chat-text { background: #f1f3f5; padding: 10px 15px; border-radius: 15px; border-top-left-radius: 0; font-size: 0.9rem; border: 1px solid #edf2f9; }
+        .chat-bubble.right .chat-text { background: #eef2ff; border-color: #e0e7ff; border-radius: 15px; border-top-right-radius: 0; color: #0d6efd;}
+        
+        /* SCROLLBAR */
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+        
+        /* ANIMATION */
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-up { opacity: 0; animation: fadeInUp 0.5s ease-out forwards; }
+        .delay-1 { animation-delay: 0.1s; } .delay-2 { animation-delay: 0.2s; } .delay-3 { animation-delay: 0.3s; }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar bg-white border-end">
+        <div class="sidebar-header text-dark fw-bold fs-5 d-flex align-items-center gap-2">
+            <div class="bg-primary text-white rounded d-flex justify-content-center align-items-center" style="width: 32px; height: 32px;">
+                <i class="fas fa-layer-group fs-6"></i>
+            </div>
+            PM System
+        </div>
+        <ul class="sidebar-nav mt-2" id="sidebarNav">
+            <li><a href="index.html" class="active"><i class="fas fa-home"></i> Dashboard</a></li>
+            <li><a href="projects.html"><i class="fas fa-folder"></i> Dự án</a></li>
+            <li><a href="tasks.html"><i class="fas fa-tasks"></i> Công việc</a></li>
+            <li><a href="chat.html"><i class="fas fa-comment-dots"></i> Tin nhắn</a></li>
+            <li><a href="reports.html"><i class="fas fa-chart-pie"></i> Báo cáo</a></li>
+        </ul>
+        
+        <div class="sidebar-footer mt-auto border-top-0">
+            <div class="d-flex align-items-center gap-2 mb-3 px-2">
+                <div class="avatar-sm bg-secondary text-white rounded-circle d-flex justify-content-center align-items-center user-avatar-display" style="width: 32px; height: 32px; font-size: 0.8rem;">--</div>
+                <div class="lh-sm">
+                    <small class="text-muted d-block user-role-display" style="font-size: 0.75rem;">Đang tải...</small>
+                    <strong class="text-dark user-name-display" style="font-size: 0.9rem;">...</strong>
+                </div>
+            </div>
+            <button class="btn btn-light border w-100 text-danger fw-medium" onclick="if(typeof logout === 'function') { logout(); } else { window.location.href='login.html'; }">
+                <i class="fas fa-sign-out-alt me-1"></i> Đăng xuất
+            </button>
+        </div>
+    </aside>
+
+    <main class="main-content" style="padding: 20px 30px;">
+        
+        <header class="top-header mb-4 animate-fade-up">
+            <div>
+                <h3 class="m-0 fw-bold text-dark">Dashboard</h3>
+                <p class="text-muted small m-0">Tổng quan tiến độ các dự án của bạn.</p>
+            </div>
+            <div class="header-actions d-flex align-items-center gap-3">
+                <button class="btn btn-primary btn-sm px-3 manager-only" data-bs-toggle="modal" data-bs-target="#createProjectModal">
+                    <i class="fas fa-plus me-1"></i> Tạo dự án
+                </button>
+                <div class="position-relative pointer">
+                    <i class="fas fa-bell text-secondary fs-5"></i>
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger border border-white" style="font-size: 0.6rem;">3</span>
+                </div>
+                <div class="search-bar">
+                    <input type="text" class="form-control form-control-sm bg-white border" placeholder="Tìm dự án, task...">
+                </div>
+            </div>
+        </header>
+
+        <section class="row g-3 mb-4 animate-fade-up delay-1">
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="card card-hover-effect h-100 p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div>
+                            <div class="text-muted small">Dự án tham gia</div>
+                            <h3 class="m-0 fw-bold text-dark" id="statTotalProjects">0</h3>
+                        </div>
+                        <div class="bg-primary bg-opacity-10 text-primary rounded p-2"><i class="fas fa-folder fs-5"></i></div>
+                    </div>
+                    <div class="small text-danger"><i class="fas fa-exclamation-circle me-1"></i>Cập nhật liên tục</div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="card card-hover-effect h-100 p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div>
+                            <div class="text-muted small">Công việc (Tasks)</div>
+                            <h3 class="m-0 fw-bold text-dark">42</h3>
+                        </div>
+                        <div class="bg-warning bg-opacity-10 text-warning rounded p-2"><i class="fas fa-list-check fs-5"></i></div>
+                    </div>
+                    <div class="small text-muted"><i class="fas fa-spinner fa-spin me-1"></i>6 đang xử lý</div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="card card-hover-effect h-100 p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div>
+                            <div class="text-muted small">Nhân sự</div>
+                            <h3 class="m-0 fw-bold text-dark">18</h3>
+                        </div>
+                        <div class="bg-success bg-opacity-10 text-success rounded p-2"><i class="fas fa-users fs-5"></i></div>
+                    </div>
+                    <div class="small text-muted"><i class="fas fa-user-tie me-1"></i>3 Quản lý dự án</div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="card card-hover-effect h-100 p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div>
+                            <div class="text-muted small">Hiệu suất</div>
+                            <h3 class="m-0 fw-bold text-dark">68%</h3>
+                        </div>
+                        <div class="bg-info bg-opacity-10 text-info rounded p-2"><i class="fas fa-chart-line fs-5"></i></div>
+                    </div>
+                    <div class="small text-success"><i class="fas fa-arrow-up me-1"></i>Tăng 5% tuần trước</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="row g-3 mb-4 animate-fade-up delay-2">
+            
+            <div class="col-12 col-lg-4 d-flex flex-column gap-3">
+                
+                <div class="card card-hover-effect p-3 flex-grow-1">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <strong class="text-dark"><i class="fas fa-star text-warning me-2"></i>Dự án gần đây</strong>
+                        <a href="projects.html" class="text-decoration-none small">Xem tất cả</a>
+                    </div>
+                    
+                    <div id="dynamicProjectList"></div>
+                </div>
+
+                <div class="card card-hover-effect p-3 border-start border-4 border-danger">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <strong class="text-dark"><i class="far fa-calendar-alt text-danger me-2"></i>Lịch Deadlines</strong>
+                        <a href="tasks.html" class="text-decoration-none small text-danger">Mở Lịch</a>
+                    </div>
+                    
+                    <div class="d-flex align-items-center gap-3 mb-2 pb-2 border-bottom">
+                        <div class="avatar-sm flex-shrink-0 bg-danger bg-opacity-10 text-danger fw-bold rounded-circle d-flex justify-content-center align-items-center" style="width: 36px; height: 36px;">TB</div>
+                        <div class="truncate flex-grow-1">
+                            <strong class="d-block text-dark" style="font-size: 0.9rem;">Fix bug payment</strong>
+                            <small class="text-danger fw-bold">Hôm nay</small>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="avatar-sm flex-shrink-0 bg-warning bg-opacity-10 text-warning fw-bold rounded-circle d-flex justify-content-center align-items-center" style="width: 36px; height: 36px;">NA</div>
+                        <div class="truncate flex-grow-1">
+                            <strong class="d-block text-dark" style="font-size: 0.9rem;">API Authentication</strong>
+                            <small class="text-muted"><i class="far fa-clock"></i> Ngày mai</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-8">
+                <div class="card p-3 h-100 card-hover-effect">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <strong class="text-dark"><i class="fas fa-columns text-primary me-2"></i>Preview Kanban</strong>
+                        <a href="detail.html?id=1" class="btn btn-sm btn-outline-secondary px-3"><i class="fas fa-external-link-alt me-1"></i> Vào chi tiết dự án</a>
+                    </div>
+                    <div class="kanban-board h-100 pb-2 custom-scrollbar">
+                        <div class="kanban-col drag-zone p-2">
+                            <div class="px-1 mb-2">
+                                <span class="fw-bold text-secondary small">TODO</span> 
+                                <span class="badge bg-secondary rounded-pill">1</span>
+                            </div>
+                            <div class="kanban-task" draggable="true">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <strong class="text-dark fs-6">Setup Database</strong>
+                                    <span class="badge bg-danger">High</span>
+                                </div>
+                                <div class="text-muted small"><i class="far fa-calendar me-1"></i> 30/10/2026</div>
+                            </div>
+                        </div>
+
+                        <div class="kanban-col drag-zone p-2">
+                            <div class="px-1 mb-2">
+                                <span class="fw-bold text-primary small">IN PROGRESS</span>
+                            </div>
+                            <div class="kanban-task border-start border-3 border-warning" draggable="true">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <strong class="text-dark fs-6">API Authentication</strong>
+                                    <span class="badge bg-warning text-dark">Normal</span>
+                                </div>
+                                <div class="text-muted small"><i class="far fa-user me-1"></i> Nguyễn A</div>
+                            </div>
+                        </div>
+
+                        <div class="kanban-col drag-zone p-2">
+                            <div class="px-1 mb-2">
+                                <span class="fw-bold text-info small">REVIEW</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <section class="row g-3 animate-fade-up delay-3">
+            
+            <div class="col-12 col-lg-6">
+                <div class="card p-3 h-100 d-flex flex-column card-hover-effect">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <strong class="text-dark"><i class="fas fa-comment-dots text-success me-2"></i>Chat nhóm (Kênh chung)</strong>
+                        <a href="chat.html" class="text-decoration-none small">Vào phòng chat full</a>
+                    </div>
+                    
+                    <div class="chat-area flex-grow-1 overflow-auto pe-2 mb-3 bg-light rounded border p-2 custom-scrollbar" id="dashboardChatBox" style="height: 200px; max-height: 200px;">
+                        <div class="text-center text-muted small mb-2">Hôm nay</div>
+                        <div class="chat-bubble mt-2">
+                            <div class="avatar-sm mt-1 bg-secondary text-white rounded-circle d-flex justify-content-center align-items-center" style="width: 28px; height: 28px; font-size: 0.7rem;">TB</div>
+                            <div>
+                                <div class="small text-muted mb-1"><strong>Trần B</strong> 10:30</div>
+                                <div class="chat-text bg-white border">Chào mọi người, dự án mới bắt đầu nhé!</div>
+                            </div>
+                        </div>
+                        <div class="chat-bubble mt-2">
+                            <div class="avatar-sm mt-1 bg-success text-white rounded-circle d-flex justify-content-center align-items-center" style="width: 28px; height: 28px; font-size: 0.7rem;">NA</div>
+                            <div>
+                                <div class="small text-muted mb-1"><strong>Nguyễn A</strong> 10:35</div>
+                                <div class="chat-text bg-white border">Đã nhận task API Auth rồi sếp ạ.</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        <input type="text" id="dashboardChatInput" class="form-control form-control-sm bg-light border" placeholder="Gửi tin nhắn nhanh...">
+                        <button id="btnDashboardSend" class="btn btn-primary btn-sm px-3"><i class="fas fa-paper-plane"></i></button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-6">
+                <div class="card p-3 h-100 card-hover-effect">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <strong class="text-dark"><i class="fas fa-chart-pie text-info me-2"></i>Tiến độ công việc</strong>
+                        <a href="reports.html" class="text-decoration-none small">Xem báo cáo chi tiết</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="text-secondary small fw-medium">Công việc</th>
+                                    <th class="text-secondary small fw-medium">Người nhận</th>
+                                    <th class="text-secondary small fw-medium text-end">Trạng thái</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="text-dark">API Auth</td>
+                                    <td class="small"><div class="d-flex align-items-center gap-2"><span class="avatar-sm bg-success text-white rounded-circle d-flex justify-content-center align-items-center" style="width:20px; height:20px; font-size:0.5rem;">NA</span> Nguyễn A</div></td>
+                                    <td class="text-end"><span class="badge bg-primary bg-opacity-10 text-primary px-2">In Progress</span></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-dark">Setup DB</td>
+                                    <td class="small text-muted"><i class="fas fa-user-times me-1"></i> Chưa gán</td>
+                                    <td class="text-end"><span class="badge bg-secondary bg-opacity-10 text-secondary px-2">Todo</span></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-dark">Thiết kế UI/UX</td>
+                                    <td class="small"><div class="d-flex align-items-center gap-2"><span class="avatar-sm bg-secondary text-white rounded-circle d-flex justify-content-center align-items-center" style="width:20px; height:20px; font-size:0.5rem;">TB</span> Trần B</div></td>
+                                    <td class="text-end"><span class="badge bg-success bg-opacity-10 text-success px-2">Done</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+        </section>
+
+    </main>
+
+    <div class="modal fade" id="createProjectModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title fw-bold fs-6">Tạo dự án mới</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-medium text-dark">Tên dự án <span class="text-danger">*</span></label>
+                        <input type="text" id="newProjectName" class="form-control" placeholder="Nhập tên dự án...">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-medium text-dark">Mô tả</label>
+                        <textarea id="newProjectDesc" class="form-control" rows="3" placeholder="Mô tả ngắn gọn..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-top">
+                    <button type="button" class="btn btn-light border px-4" data-bs-dismiss="modal">Hủy</button>
+                    <button type="button" class="btn btn-primary px-4" id="btnSaveProject">Lưu dự án</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/global.js"></script>
+    
+    <script src="js/store.js"></script>
+    <script src="js/auth.js"></script>
+    
+    <script>
+        // TẤT CẢ LOGIC HOẠT ĐỘNG CỦA DASHBOARD
+        document.addEventListener("DOMContentLoaded", function() {
+            
+            // 1. RENDER 3 DỰ ÁN MỚI NHẤT
+            function renderDashboard() {
+                const list = document.getElementById("dynamicProjectList");
+                if(!list) return;
+                
+                const db = typeof getDB === 'function' ? getDB() : { projects: [] };
+                list.innerHTML = "";
+                
+                const statTotal = document.getElementById("statTotalProjects");
+                if(statTotal) statTotal.innerText = db.projects.length || 0;
+
+                const topProjects = db.projects.slice(-3).reverse();
+                
+                if(topProjects.length === 0) {
+                    list.innerHTML = '<div class="text-muted small text-center mt-3 p-3 border border-dashed rounded bg-light">Chưa có dự án nào.</div>';
+                    return;
+                }
+
+                topProjects.forEach(p => {
+                    const html = `
+                        <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                            <div class="truncate pe-2">
+                                <strong class="d-block text-dark fs-6">${p.name}</strong>
+                                <small class="text-muted">PM: ${p.pm} | ${p.status}</small>
+                            </div>
+                            <a href="detail.html?id=${p.id}" class="btn btn-sm btn-light border px-3">Mở</a>
+                        </div>
+                    `;
+                    list.insertAdjacentHTML('beforeend', html);
+                });
+            }
+
+            // Gọi chạy ngay
+            renderDashboard();
+
+            // 2. CHỨC NĂNG TẠO DỰ ÁN MỚI
+            const btnSave = document.getElementById("btnSaveProject");
+            if(btnSave) {
+                btnSave.addEventListener("click", function() {
+                    const name = document.getElementById("newProjectName").value;
+                    if (!name.trim()) return alert("Vui lòng nhập tên dự án!");
+                    
+                    const db = getDB();
+                    // Lấy tên PM đang đăng nhập (nếu có), nếu không gán mặc định
+                    const pmName = db.currentUser ? db.currentUser.name : "Quản lý";
+
+                    db.projects.push({
+                        id: Date.now(),
+                        name: name,
+                        desc: document.getElementById("newProjectDesc").value,
+                        status: "Planning", pm: pmName, date: "Hôm nay", method: "Agile"
+                    });
+                    saveDB(db);
+                    
+                    renderDashboard(); // Vẽ lại giao diện 
+                    bootstrap.Modal.getInstance(document.getElementById('createProjectModal')).hide();
+                    document.getElementById("newProjectName").value = "";
+                    document.getElementById("newProjectDesc").value = "";
+                });
+            }
+
+            // 3. KÉO THẢ KANBAN (DỰA THEO QUYỀN)
+            const tasks = document.querySelectorAll(".kanban-task");
+            const columns = document.querySelectorAll(".kanban-col.drag-zone");
+            let draggedTask = null;
+
+            // Kiểm tra quyền từ biến toàn cục do auth.js sinh ra
+            if (window.userRole === 'manager') {
+                tasks.forEach(task => {
+                    task.style.cursor = 'grab';
+                    task.addEventListener("dragstart", function() { draggedTask = task; setTimeout(() => this.classList.add("dragging"), 0); });
+                    task.addEventListener("dragend", function() { draggedTask = null; this.classList.remove("dragging"); });
+                });
+
+                columns.forEach(col => {
+                    col.addEventListener("dragover", function(e) { e.preventDefault(); this.style.backgroundColor = "#eef2ff"; });
+                    col.addEventListener("dragleave", function() { this.style.backgroundColor = ""; });
+                    col.addEventListener("drop", function(e) {
+                        e.preventDefault();
+                        this.style.backgroundColor = ""; 
+                        if (draggedTask) this.appendChild(draggedTask);
+                    });
+                });
+            } else {
+                // Nếu là Member: Khóa kéo thả
+                tasks.forEach(task => {
+                    task.removeAttribute('draggable');
+                    task.style.cursor = 'default';
+                });
+            }
+
+            // 4. CHAT NHANH
+            const chatInput = document.getElementById("dashboardChatInput");
+            const btnSend = document.getElementById("btnDashboardSend");
+            const chatBox = document.getElementById("dashboardChatBox");
+
+            function sendDashboardMessage() {
+                const text = chatInput.value.trim();
+                if (text === "") return;
+
+                const db = getDB();
+                const uName = db.currentUser ? db.currentUser.name : "Bạn";
+                const uAvatar = db.currentUser ? db.currentUser.name.substring(0,2).toUpperCase() : "ME";
+
+                const myMessage = `
+                    <div class="chat-bubble right mt-2">
+                        <div class="avatar-sm mt-1 bg-primary text-white rounded-circle d-flex justify-content-center align-items-center" style="width: 28px; height: 28px; font-size: 0.7rem;">${uAvatar}</div>
+                        <div>
+                            <div class="small text-muted mb-1 text-end"><strong>${uName}</strong> Vừa xong</div>
+                            <div class="chat-text bg-primary bg-opacity-10 border-primary border-opacity-25 text-primary text-start">${text}</div>
+                        </div>
+                    </div>
+                `;
+                
+                if(chatBox) {
+                    chatBox.insertAdjacentHTML("beforeend", myMessage);
+                    chatBox.scrollTop = chatBox.scrollHeight; 
+                }
+                chatInput.value = ""; 
+            }
+
+            if (btnSend) btnSend.addEventListener("click", sendDashboardMessage);
+            if (chatInput) {
+                chatInput.addEventListener("keypress", function(e) {
+                    if (e.key === "Enter") sendDashboardMessage();
+                });
+            }
+        });
+    </script>
+</body>
+</html>

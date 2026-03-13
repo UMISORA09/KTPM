@@ -1,0 +1,61 @@
+/* ==========================================
+   DANH SÁCH DỰ ÁN & PHÒNG CHAT
+========================================== */
+.hover-bg { transition: background-color 0.2s; }
+.hover-bg:hover { background-color: #f8f9fa; cursor: pointer; border-radius: 8px; }
+
+.active-item {
+    background-color: #e3f2fd !important;
+    border-radius: 8px;
+    border-left: 4px solid #0d6efd;
+}
+
+.chat-room-item {
+    cursor: pointer;
+    border-radius: 8px;
+    transition: background-color 0.2s;
+}
+
+/* ==========================================
+   KHUNG HIỂN THỊ TIN NHẮN
+========================================== */
+#messageBox {
+    scroll-behavior: smooth;
+    background: radial-gradient(circle at 20% 20%, rgba(120, 119, 198, 0.03) 0%, transparent 50%), 
+                radial-gradient(circle at 80% 80%, rgba(255, 119, 198, 0.03) 0%, transparent 50%);
+    background-color: #fafafa;
+}
+
+.chat-bubble { display: flex; gap: 10px; margin-bottom: 15px; }
+.chat-bubble.right { flex-direction: row-reverse; text-align: right; }
+
+.chat-text { 
+    background: #f1f3f5; 
+    padding: 10px 15px; 
+    border-radius: 15px; 
+    border-top-left-radius: 0; 
+    font-size: 0.9rem; 
+}
+.chat-bubble.right .chat-text { 
+    background: #eef2ff; 
+    border-radius: 15px; 
+    border-top-right-radius: 0; 
+    color: #0d6efd;
+}
+
+.avatar-sm { 
+    width: 32px; 
+    height: 32px; 
+    border-radius: 50%; 
+    background: #6c757d; 
+    color: #fff; 
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
+    font-size: 0.8rem; 
+    font-weight: bold; 
+    flex-shrink: 0;
+}
+
+.message-item { transition: all 0.2s ease; }
+.message-item:hover { transform: translateX(2px); }
